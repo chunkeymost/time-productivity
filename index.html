@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0B0D10;
+    --bg-1:#14171B;
+    --panel:#1B1F24;
+    --panel-raised:#20252B;
+    --line:rgba(255,255,255,0.08);
+    --line-strong:rgba(255,255,255,0.14);
+    --text-hi:#EDEFF2;
+    --text-mid:#9BA3AE;
+    --text-lo:#5C6470;
+
+    --c-idle:#5C6470;
+    --c-run:#3DDC84;
+    --c-pause:#F2A93B;
+    --c-break:#5B9DF2;
+    --c-stop:#E5484D;
+    --c-over:#7FD1D1;
+
+    --font-display:'Space Grotesk', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+    --font-body:'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(91,157,242,0.08), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(61,220,132,0.06), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+      var(--bg-0);
+    color:var(--text-hi);
+    font-family:var(--font-body);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+  }
+
+  .panel{
+    width:100%;
+    max-width:760px;
+    background:linear-gradient(180deg, var(--panel-raised), var(--panel));
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:
+      0 40px 90px rgba(0,0,0,0.55),
+      0 1px 0 rgba(255,255,255,0.04) inset;
+    overflow:hidden;
+  }
+
+  /* Header */
+  .head{
+    padding:28px 32px 22px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--text-lo);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:24px;
+    letter-spacing:-0.01em;
+  }
+
+  .status-chip{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:9px 14px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,0.02);
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.06em;
+    white-space:nowrap;
+  }
+  .led{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--c-idle);
+    box-shadow:0 0 0 3px rgba(255,255,255,0.05);
+  }
+  .led.pulse{ animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse{
+    0%,100%{ box-shadow:0 0 0 3px rgba(255,255,255,0.05); }
+    50%{ box-shadow:0 0 0 6px rgba(255,255,255,0.02); }
+  }
+
+  /* Timer readout */
+  .readout{
+    padding:30px 32px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(ellipse at center, rgba(255,255,255,0.02), transparent 70%);
+  }
+  .readout-label{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-lo);
+  }
+  .readout-time{
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:56px;
+    letter-spacing:0.02em;
+    color:var(--text-hi);
+    font-variant-numeric:tabular-nums;
+  }
+  .readout-sub{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--text-mid);
+  }
+
+  /* Controls */
+  .controls{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:1px;
+    background:var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .btn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    padding:20px 8px 18px;
+    background:var(--panel);
+    color:var(--text-mid);
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.06em;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    transition:background .15s ease, color .15s ease, transform .05s ease;
+    position:relative;
+  }
+  .btn .dot{
+    width:10px; height:10px; border-radius:3px;
+    background:var(--text-lo);
+    transition:background .15s ease, box-shadow .15s ease;
+  }
+  .btn:not(:disabled):hover{ background:var(--panel-raised); color:var(--text-hi); }
+  .btn:not(:disabled):active{ transform:translateY(1px); }
+  .btn:disabled{ cursor:not-allowed; color:var(--text-lo); opacity:0.45; }
+
+  .btn.start .dot{ background:var(--c-run); }
+  .btn.pause .dot{ background:var(--c-pause); }
+  .btn.stop  .dot{ background:var(--c-stop); }
+  .btn.break .dot{ background:var(--c-break); }
+  .btn.over  .dot{ background:var(--c-over); }
+
+  .btn.start:not(:disabled):hover .dot{ box-shadow:0 0 10px var(--c-run); }
+  .btn.pause:not(:disabled):hover .dot{ box-shadow:0 0 10px var(--c-pause); }
+  .btn.stop:not(:disabled):hover  .dot{ box-shadow:0 0 10px var(--c-stop); }
+  .btn.break:not(:disabled):hover .dot{ box-shadow:0 0 10px var(--c-break); }
+  .btn.over:not(:disabled):hover  .dot{ box-shadow:0 0 10px var(--c-over); }
+
+  /* Log */
+  .log-wrap{
+    padding:24px 32px 30px;
+  }
+  .log-title{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-lo);
+    margin-bottom:12px;
+  }
+  .log-table-scroll{
+    max-height:260px;
+    overflow-y:auto;
+    border:1px solid var(--line);
+    border-radius:10px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--font-mono);
+    font-size:12.5px;
+  }
+  thead th{
+    position:sticky; top:0;
+    background:var(--bg-1);
+    color:var(--text-lo);
+    text-align:left;
+    font-weight:500;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    font-size:10.5px;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:11px 14px;
+    border-bottom:1px solid var(--line);
+    color:var(--text-mid);
+    white-space:nowrap;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody td.msg{ color:var(--text-hi); white-space:normal; }
+  tbody tr.open td{ color:var(--text-hi); }
+  tbody tr.open{ background:rgba(255,255,255,0.02); }
+
+  .tag{
+    display:inline-block;
+    padding:2px 7px;
+    border-radius:5px;
+    font-size:10px;
+    letter-spacing:0.04em;
+    margin-right:7px;
+    font-weight:600;
+  }
+  .tag.START{ background:rgba(61,220,132,0.14); color:var(--c-run); }
+  .tag.PAUSE{ background:rgba(242,169,59,0.14); color:var(--c-pause); }
+  .tag.STOP{  background:rgba(229,72,77,0.14); color:var(--c-stop); }
+  .tag.BREAK{ background:rgba(91,157,242,0.14); color:var(--c-break); }
+  .tag.RESUME{ background:rgba(61,220,132,0.14); color:var(--c-run); }
+  .tag.OVER{  background:rgba(127,209,209,0.14); color:var(--c-over); }
+
+  .empty-row td{
+    text-align:center;
+    color:var(--text-lo);
+    padding:26px;
+    font-family:var(--font-body);
+    font-size:12.5px;
+  }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  @media (max-width:520px){
+    .head{ flex-direction:column; }
+    .readout-time{ font-size:42px; }
+    .controls{ grid-template-columns:repeat(3,1fr); }
+    .btn{ font-size:11.5px; padding:16px 4px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="panel">
+    <div class="head">
+      <div>
+        <div class="eyebrow">Aktivitas / Time Tracker</div>
+        <div class="title">Pelacak Aktivitas</div>
+      </div>
+      <div class="status-chip">
+        <span class="led" id="led"></span>
+        <span id="statusText">IDLE</span>
+      </div>
+    </div>
+
+    <div class="readout">
+      <div class="readout-label">Durasi Sesi Berjalan</div>
+      <div class="readout-time" id="readoutTime">00:00:00</div>
+      <div class="readout-sub" id="readoutSub">Belum ada aktivitas dimulai</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn start" id="btnStart"><span class="dot"></span><span id="btnStartLabel">START</span></button>
+      <button class="btn pause" id="btnPause" disabled><span class="dot"></span>PAUSE</button>
+      <button class="btn stop"  id="btnStop"  disabled><span class="dot"></span>STOP</button>
+      <button class="btn break" id="btnBreak" disabled><span class="dot"></span>BREAK</button>
+      <button class="btn over"  id="btnOver"  disabled><span class="dot"></span>OVER</button>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-title">Log Aktivitas</div>
+      <div class="log-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Log Message</th>
+              <th>Time Start</th>
+              <th>Time Stop</th>
+              <th>Total Duration</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr class="empty-row"><td colspan="4">Belum ada log. Klik START untuk memulai.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- state ----------
+  let state = 'IDLE'; // IDLE, RUNNING, PAUSED, BREAK, OVER, STOPPED
+  let log = [];        // {action, message, startTs, endTs, startDisp, endDisp, duration, open}
+  let tickHandle = null;
+  let overFrozenMs = 0; // elapsed time frozen at the moment OVER was pressed
+
+  const els = {
+    led: document.getElementById('led'),
+    statusText: document.getElementById('statusText'),
+    readoutTime: document.getElementById('readoutTime'),
+    readoutSub: document.getElementById('readoutSub'),
+    btnStart: document.getElementById('btnStart'),
+    btnStartLabel: document.getElementById('btnStartLabel'),
+    btnPause: document.getElementById('btnPause'),
+    btnStop: document.getElementById('btnStop'),
+    btnBreak: document.getElementById('btnBreak'),
+    btnOver: document.getElementById('btnOver'),
+    logBody: document.getElementById('logBody'),
+  };
+
+  const COLORS = { IDLE:'--c-idle', RUNNING:'--c-run', PAUSED:'--c-pause', BREAK:'--c-break', OVER:'--c-over', STOPPED:'--c-stop' };
+
+  function pad(n){ return n.toString().padStart(2,'0'); }
+
+  function formatClock(d){
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDurationID(ms){
+    if(ms < 0) ms = 0;
+    const totalSec = Math.floor(ms/1000);
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    const parts = [];
+    if(h>0) parts.push(`${h} Jam`);
+    if(m>0) parts.push(`${m} Menit`);
+    if(h===0 && (m===0 || s>0)) parts.push(`${s} Detik`);
+    return parts.join(' ');
+  }
+
+  function formatHMS(ms){
+    if(ms<0) ms=0;
+    const totalSec = Math.floor(ms/1000);
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+
+  function actionLabel(a){
+    return { START:'START', PAUSE:'PAUSE', STOP:'STOP', BREAK:'BREAK', RESUME:'RESUME', OVER:'OVER' }[a];
+  }
+
+  function performAction(action){
+    const now = new Date();
+
+    // if START is pressed while paused/on break/over, treat it as a RESUME for display purposes
+    const isResume = (action === 'START' && (state === 'PAUSED' || state === 'BREAK' || state === 'OVER'));
+    const displayAction = isResume ? 'RESUME' : action;
+
+    // close previous open entry, if any
+    const last = log[log.length-1];
+    if(last && last.open){
+      last.endTs = now.getTime();
+      last.endDisp = formatClock(now);
+      last.duration = formatDurationID(last.endTs - last.startTs);
+      last.open = false;
+
+      // OVER freezes the running timer at whatever value the just-closed segment reached
+      if(action === 'OVER'){
+        overFrozenMs = last.endTs - last.startTs;
+      }
+    }
+
+    // push new entry
+    log.push({
+      action: displayAction,
+      message: `Kamu melakukan aksi ${displayAction}`,
+      startTs: now.getTime(),
+      startDisp: formatClock(now),
+      endTs: null,
+      endDisp: `On ${displayAction.toLowerCase()}.`,
+      duration: 'Calculating....',
+      open: true
+    });
+
+    // state transition
+    if(action === 'START') state = 'RUNNING';
+    else if(action === 'PAUSE') state = 'PAUSED';
+    else if(action === 'BREAK') state = 'BREAK';
+    else if(action === 'OVER') state = 'OVER';
+    else if(action === 'STOP') state = 'STOPPED';
+
+    render();
+  }
+
+  function updateButtons(){
+    els.btnStart.disabled = (state === 'RUNNING');
+    els.btnPause.disabled = !(state === 'RUNNING');
+    els.btnBreak.disabled = !(state === 'RUNNING');
+    els.btnOver.disabled  = !(state === 'RUNNING');
+    els.btnStop.disabled  = (state === 'IDLE' || state === 'STOPPED');
+
+    const isResumable = (state === 'PAUSED' || state === 'BREAK' || state === 'OVER');
+    els.btnStartLabel.textContent = isResumable ? 'RESUME' : 'START';
+  }
+
+  function updateStatus(){
+    els.statusText.textContent = state;
+    els.led.style.background = `var(${COLORS[state]})`;
+    els.led.classList.toggle('pulse', state === 'RUNNING');
+  }
+
+  function updateReadout(){
+    const last = log[log.length-1];
+    if(!last){
+      els.readoutTime.textContent = '00:00:00';
+      els.readoutSub.textContent = 'Belum ada aktivitas dimulai';
+      return;
+    }
+    if(state === 'OVER'){
+      els.readoutTime.textContent = formatHMS(overFrozenMs);
+      els.readoutSub.textContent = `Timer dihentikan (OVER) pukul ${last.startDisp}`;
+      return;
+    }
+    if(last.open){
+      const elapsed = Date.now() - last.startTs;
+      els.readoutTime.textContent = formatHMS(elapsed);
+      els.readoutSub.textContent = `Sejak aksi ${actionLabel(last.action)} pukul ${last.startDisp}`;
+    } else {
+      const elapsed = last.endTs - last.startTs;
+      els.readoutTime.textContent = formatHMS(elapsed);
+      els.readoutSub.textContent = `Sesi terakhir (${actionLabel(last.action)}) telah selesai`;
+    }
+  }
+
+  function renderLog(){
+    if(log.length === 0){
+      els.logBody.innerHTML = `<tr class="empty-row"><td colspan="4">Belum ada log. Klik START untuk memulai.</td></tr>`;
+      return;
+    }
+    els.logBody.innerHTML = log.map(entry => `
+      <tr class="${entry.open ? 'open' : ''}">
+        <td class="msg"><span class="tag ${entry.action}">${entry.action}</span>${entry.message}</td>
+        <td>${entry.startDisp}</td>
+        <td>${entry.endDisp}</td>
+        <td>${entry.duration}</td>
+      </tr>
+    `).join('');
+    const scrollBox = document.querySelector('.log-table-scroll');
+    scrollBox.scrollTop = scrollBox.scrollHeight;
+  }
+
+  function render(){
+    updateButtons();
+    updateStatus();
+    updateReadout();
+    renderLog();
+  }
+
+  // live ticking for open entry (readout + duration column while open)
+  function tick(){
+    const last = log[log.length-1];
+    if(last && last.open){
+      updateReadout();
+      // reflect live elapsed as "Calculating...." stays static per spec,
+      // but we refresh the readout clock every second.
+    }
+  }
+  tickHandle = setInterval(tick, 1000);
+
+  els.btnStart.addEventListener('click', () => performAction('START'));
+  els.btnPause.addEventListener('click', () => performAction('PAUSE'));
+  els.btnStop.addEventListener('click', () => performAction('STOP'));
+  els.btnBreak.addEventListener('click', () => performAction('BREAK'));
+  els.btnOver.addEventListener('click', () => performAction('OVER'));
+
+  render();
+</script>
+</body>
+</html>
