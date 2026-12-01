@@ -6,6 +6,8 @@
 <title>Activity Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
   :root{
     --bg-0:#0B0D10;
@@ -50,7 +52,7 @@
 
   .panel{
     width:100%;
-    max-width:760px;
+    max-width:1000px;
     background:linear-gradient(180deg, var(--panel-raised), var(--panel));
     border:1px solid var(--line);
     border-radius:18px;
@@ -62,7 +64,7 @@
 
   /* Header */
   .head{
-    padding:28px 32px 22px;
+    padding:28px 40px 22px;
     border-bottom:1px solid var(--line);
     display:flex;
     align-items:flex-start;
@@ -110,7 +112,7 @@
 
   /* Timer readout */
   .readout{
-    padding:30px 32px;
+    padding:30px 40px;
     display:flex;
     flex-direction:column;
     align-items:center;
@@ -129,7 +131,7 @@
   .readout-time{
     font-family:var(--font-mono);
     font-weight:600;
-    font-size:56px;
+    font-size:64px;
     letter-spacing:0.02em;
     color:var(--text-hi);
     font-variant-numeric:tabular-nums;
@@ -138,6 +140,50 @@
     font-family:var(--font-mono);
     font-size:12px;
     color:var(--text-mid);
+  }
+
+  /* Overview */
+  .overview{
+    display:none;
+    padding:20px 40px;
+    border-bottom:1px solid var(--line);
+  }
+  .overview.visible{ display:block; }
+  .overview-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    background:var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .overview-card{
+    background:var(--panel);
+    padding:18px 22px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .overview-card-label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-lo);
+  }
+  .overview-card-value{
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:20px;
+    letter-spacing:0.02em;
+    color:var(--text-hi);
+    font-variant-numeric:tabular-nums;
+  }
+  .overview-card-desc{
+    font-family:var(--font-body);
+    font-size:11px;
+    color:var(--text-mid);
+    margin-top:2px;
   }
 
   /* Controls */
@@ -152,7 +198,7 @@
     appearance:none;
     border:none;
     cursor:pointer;
-    padding:20px 8px 18px;
+    padding:22px 10px 20px;
     background:var(--panel);
     color:var(--text-mid);
     font-family:var(--font-body);
@@ -189,7 +235,7 @@
 
   /* Log */
   .log-wrap{
-    padding:24px 32px 30px;
+    padding:24px 40px 30px;
   }
   .log-title{
     font-family:var(--font-mono);
@@ -220,12 +266,12 @@
     letter-spacing:0.05em;
     text-transform:uppercase;
     font-size:10.5px;
-    padding:10px 14px;
+    padding:12px 18px;
     border-bottom:1px solid var(--line);
     white-space:nowrap;
   }
   tbody td{
-    padding:11px 14px;
+    padding:13px 18px;
     border-bottom:1px solid var(--line);
     color:var(--text-mid);
     white-space:nowrap;
@@ -263,11 +309,115 @@
   ::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:4px; }
   ::-webkit-scrollbar-track{ background:transparent; }
 
+  /* Print report & reset buttons */
+  .report-actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-top:12px;
+  }
+  .btn-print, .btn-reset{
+    appearance:none;
+    cursor:pointer;
+    padding:10px 18px;
+    border-radius:8px;
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.08em;
+    transition:background .15s ease, box-shadow .15s ease;
+  }
+  .btn-print{
+    border:1px solid rgba(127,209,209,0.35);
+    background:rgba(127,209,209,0.10);
+    color:var(--c-over);
+  }
+  .btn-print:hover{ background:rgba(127,209,209,0.18); box-shadow:0 0 14px rgba(127,209,209,0.15); }
+  .btn-print[hidden]{ display:none; }
+  .btn-reset{
+    border:1px solid rgba(229,72,77,0.35);
+    background:rgba(229,72,77,0.10);
+    color:var(--c-stop);
+  }
+  .btn-reset:hover{ background:rgba(229,72,77,0.18); box-shadow:0 0 14px rgba(229,72,77,0.15); }
+
+  /* Fallback report untuk dialog cetak browser */
+  .print-report{ display:none; }
+
+  @media print{
+    body{ display:block; padding:0; background:#fff; color:#000; }
+    .panel{ display:none; }
+    .print-report{ display:block; font-family:var(--font-body); color:#000; }
+    .print-report h1{ font-size:20px; margin-bottom:4px; }
+    .print-report .print-meta{
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      font-size:11px;
+      color:#555;
+      margin-bottom:18px;
+    }
+    .print-report h2{ font-size:13px; margin:18px 0 8px; }
+    .print-report table{ width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:10px; }
+    .print-report th, .print-report td{ border:1px solid #999; padding:6px 8px; text-align:left; }
+    .print-report th{ background:#eee; }
+  }
+
   @media (max-width:520px){
-    .head{ flex-direction:column; }
+    .head{ flex-direction:column; padding:24px 20px 20px; }
+    .readout{ padding:24px 20px; }
     .readout-time{ font-size:42px; }
-    .controls{ grid-template-columns:repeat(3,1fr); }
-    .btn{ font-size:11.5px; padding:16px 4px; }
+    .overview{ padding:18px 20px; }
+    .overview-card{ padding:14px 16px; }
+    .controls{ grid-template-columns:1fr; }
+    .btn{ font-size:12px; padding:18px 10px; }
+    .overview-grid{ grid-template-columns:1fr; }
+    .overview-card-value{ font-size:16px; }
+    .log-wrap{ padding:20px 20px 24px; }
+
+    /* Log berubah jadi kartu-kartu vertikal */
+    .log-table-scroll{ max-height:none; overflow:visible; border:none; border-radius:0; }
+    table, tbody{ display:block; width:100%; }
+    thead{ display:none; }
+    tbody tr{
+      display:block;
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:12px 14px;
+      margin-bottom:10px;
+    }
+    tbody tr:last-child{ margin-bottom:0; }
+    tbody tr.open{ background:var(--panel-raised); border-color:var(--line-strong); }
+    tbody td{
+      display:block;
+      padding:5px 0;
+      border-bottom:none;
+      white-space:normal;
+      word-break:break-word;
+      font-size:12px;
+    }
+    tbody td[data-label]{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      padding:7px 0;
+      border-bottom:1px solid var(--line);
+    }
+    tbody td[data-label]:last-child{ border-bottom:none; }
+    tbody td[data-label]::before{
+      content:attr(data-label);
+      flex:0 0 94px;
+      color:var(--text-lo);
+      font-size:10px;
+      letter-spacing:0.06em;
+      text-transform:uppercase;
+      line-height:1.6;
+    }
+    .empty-row td{ display:block; text-align:center; padding:26px 10px; }
+    .empty-row td::before{ display:none; }
   }
 </style>
 </head>
@@ -289,6 +439,35 @@
       <div class="readout-label">Durasi Sesi Berjalan</div>
       <div class="readout-time" id="readoutTime">00:00:00</div>
       <div class="readout-sub" id="readoutSub">Belum ada aktivitas dimulai</div>
+      <div class="report-actions">
+        <button class="btn-print" id="btnPrint" hidden>Print Report</button>
+        <button class="btn-reset" id="btnReset">Reset Tracker</button>
+      </div>
+    </div>
+
+    <div class="overview" id="overview">
+      <div class="overview-grid">
+        <div class="overview-card">
+          <div class="overview-card-label">Action</div>
+          <div class="overview-card-value" id="ovAction">—</div>
+          <div class="overview-card-desc">Total durasi aksi</div>
+        </div>
+        <div class="overview-card">
+          <div class="overview-card-label">Break</div>
+          <div class="overview-card-value" id="ovBreak">—</div>
+          <div class="overview-card-desc">Total durasi break</div>
+        </div>
+        <div class="overview-card">
+          <div class="overview-card-label">Pause</div>
+          <div class="overview-card-value" id="ovPause">—</div>
+          <div class="overview-card-desc">Total durasi jeda</div>
+        </div>
+        <div class="overview-card">
+          <div class="overview-card-label">Stop</div>
+          <div class="overview-card-value" id="ovStop">—</div>
+          <div class="overview-card-desc">Total durasi stop</div>
+        </div>
+      </div>
     </div>
 
     <div class="controls">
@@ -319,12 +498,15 @@
     </div>
   </div>
 
+  <div class="print-report" id="printReport"></div>
+
 <script>
   // ---------- state ----------
   let state = 'IDLE'; // IDLE, RUNNING, PAUSED, BREAK, OVER, STOPPED
   let log = [];        // {action, message, startTs, endTs, startDisp, endDisp, duration, open}
   let tickHandle = null;
   let overFrozenMs = 0; // elapsed time frozen at the moment OVER was pressed
+  let overviewVisible = false; // true after OVER is pressed
 
   const els = {
     led: document.getElementById('led'),
@@ -338,6 +520,14 @@
     btnBreak: document.getElementById('btnBreak'),
     btnOver: document.getElementById('btnOver'),
     logBody: document.getElementById('logBody'),
+    overview: document.getElementById('overview'),
+    ovAction: document.getElementById('ovAction'),
+    ovBreak: document.getElementById('ovBreak'),
+    ovPause: document.getElementById('ovPause'),
+    ovStop: document.getElementById('ovStop'),
+    btnPrint: document.getElementById('btnPrint'),
+    btnReset: document.getElementById('btnReset'),
+    printReport: document.getElementById('printReport'),
   };
 
   const COLORS = { IDLE:'--c-idle', RUNNING:'--c-run', PAUSED:'--c-pause', BREAK:'--c-break', OVER:'--c-over', STOPPED:'--c-stop' };
@@ -372,6 +562,61 @@
 
   function actionLabel(a){
     return { START:'START', PAUSE:'PAUSE', STOP:'STOP', BREAK:'BREAK', RESUME:'RESUME', OVER:'OVER' }[a];
+  }
+
+  // --- Overview calculations ---
+  function entryDurationMs(entry){
+    if(entry.open) return 0;
+    return entry.endTs - entry.startTs;
+  }
+
+  function calcActionMs(){
+    let total = 0;
+    for(const e of log){
+      if(e.action === 'START' || e.action === 'RESUME') total += entryDurationMs(e);
+    }
+    return total;
+  }
+
+  function liveActionMs(){
+    let total = calcActionMs();
+    for(const e of log){
+      if(e.open && (e.action === 'START' || e.action === 'RESUME')) total += Date.now() - e.startTs;
+    }
+    return total;
+  }
+
+  function calcBreakMs(){
+    let total = 0;
+    for(const e of log){
+      if(e.action === 'BREAK') total += entryDurationMs(e);
+    }
+    return total;
+  }
+
+  function calcPauseMs(){
+    let total = 0;
+    for(const e of log){
+      if(e.action === 'PAUSE') total += entryDurationMs(e);
+    }
+    return total;
+  }
+
+  function calcStopStats(){
+    let count = 0;
+    let totalMs = 0;
+    for(const e of log){
+      if(e.action === 'STOP'){
+        count++;
+        totalMs += entryDurationMs(e);
+      }
+    }
+    return { count, totalMs };
+  }
+
+  function formatOverviewValue(ms){
+    if(ms <= 0) return '—';
+    return formatDurationID(ms);
   }
 
   function performAction(action){
@@ -411,7 +656,7 @@
     if(action === 'START') state = 'RUNNING';
     else if(action === 'PAUSE') state = 'PAUSED';
     else if(action === 'BREAK') state = 'BREAK';
-    else if(action === 'OVER') state = 'OVER';
+    else if(action === 'OVER'){ state = 'OVER'; overviewVisible = true; }
     else if(action === 'STOP') state = 'STOPPED';
 
     render();
@@ -457,6 +702,18 @@
     }
   }
 
+  function updateOverview(){
+    if(!overviewVisible){
+      els.overview.classList.remove('visible');
+      return;
+    }
+    els.overview.classList.add('visible');
+    els.ovAction.textContent = formatOverviewValue(calcActionMs());
+    els.ovBreak.textContent = formatOverviewValue(calcBreakMs());
+    els.ovPause.textContent = formatOverviewValue(calcPauseMs());
+    els.ovStop.textContent = formatOverviewValue(calcStopStats().totalMs);
+  }
+
   function renderLog(){
     if(log.length === 0){
       els.logBody.innerHTML = `<tr class="empty-row"><td colspan="4">Belum ada log. Klik START untuk memulai.</td></tr>`;
@@ -464,20 +721,152 @@
     }
     els.logBody.innerHTML = log.map(entry => `
       <tr class="${entry.open ? 'open' : ''}">
-        <td class="msg"><span class="tag ${entry.action}">${entry.action}</span>${entry.message}</td>
-        <td>${entry.startDisp}</td>
-        <td>${entry.endDisp}</td>
-        <td>${entry.duration}</td>
+        <td class="msg" data-label="Log Message"><span class="tag ${entry.action}">${entry.action}</span>${entry.message}</td>
+        <td data-label="Time Start">${entry.startDisp}</td>
+        <td data-label="Time Stop">${entry.endDisp}</td>
+        <td data-label="Total Duration">${entry.duration}</td>
       </tr>
     `).join('');
     const scrollBox = document.querySelector('.log-table-scroll');
     scrollBox.scrollTop = scrollBox.scrollHeight;
   }
 
+  // --- Report / PDF ---
+  function countEntries(actions){
+    return log.filter(e => actions.includes(e.action)).length;
+  }
+
+  function reportSummary(){
+    const clean = v => { const s = formatOverviewValue(v); return s === '—' ? '-' : s; };
+    const row = (label, actions, ms) => {
+      const n = countEntries(actions);
+      return [label, n === 0 ? '-' : `${n} Kali - ${clean(ms)}`];
+    };
+    return [
+      row('Action', ['START','RESUME'], calcActionMs()),
+      row('Break', ['BREAK'], calcBreakMs()),
+      row('Pause', ['PAUSE'], calcPauseMs()),
+      row('Stop', ['STOP'], calcStopStats().totalMs),
+    ];
+  }
+
+  function reportLogRows(){
+    return log.map(entry => {
+      const isOver = entry.action === 'OVER';
+      const dur = isOver
+        ? '-'
+        : (entry.open
+            ? formatDurationID(Date.now() - entry.startTs)
+            : (entry.duration || formatDurationID(entry.endTs - entry.startTs)));
+      const end = isOver
+        ? 'Time Track Over'
+        : (entry.open ? 'Masih berjalan' : (entry.endDisp || '-'));
+      return [entry.action, entry.message, entry.startDisp, end, dur];
+    });
+  }
+
+  function buildPrintReport(){
+    const summary = reportSummary().map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+    const rows = reportLogRows().map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="5">Belum ada log.</td></tr>`;
+    const sessionTime = formatHMS(liveActionMs());
+    els.printReport.innerHTML = `
+      <h1>Laporan Pelacakan Aktivitas</h1>
+      <div class="print-meta"><span>Dicetak: ${new Date().toLocaleString('id-ID')}</span><span>Total Durasi Action: ${sessionTime}</span></div>
+      <h2>Ringkasan</h2>
+      <table>${summary}</table>
+      <h2>Log Aktivitas</h2>
+      <table><thead><tr><th>Aksi</th><th>Log Message</th><th>Time Start</th><th>Time Stop</th><th>Total Duration</th></tr></thead><tbody>${rows}</tbody></table>
+    `;
+  }
+
+  function generatePDF(){
+    const jsPDF = (window.jspdf || {}).jsPDF;
+    if(!jsPDF || !jsPDF.API || !jsPDF.API.autoTable){
+      buildPrintReport();
+      window.print();
+      return;
+    }
+
+    const doc = new jsPDF({ unit:'mm', format:'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const contentWidth = pageW - 28; // margin 14mm kiri + 14mm kanan
+    const labelColW = 45; // kolom Ringkasan = kolom Aksi
+    const restWidth = contentWidth - labelColW;
+    const logColW = [
+      labelColW,
+      0.438 * restWidth, // Log Message
+      0.146 * restWidth, // Time Start
+      0.225 * restWidth, // Time Stop
+      0.191 * restWidth, // Total Duration
+    ];
+    const sessionTime = formatHMS(liveActionMs());
+
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(16);
+    doc.text('Laporan Pelacakan Aktivitas', 14, 18);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9);
+    doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, 14, 27, { align:'left' });
+    doc.text(`Total Durasi Action: ${sessionTime}`, pageW - 14, 27, { align:'right' });
+
+    doc.autoTable({
+      startY: 34,
+      head: [['Ringkasan', 'Total']],
+      body: reportSummary(),
+      theme: 'grid',
+      tableWidth: contentWidth,
+      headStyles: { fillColor:[32,37,43], textColor:[255,255,255] },
+      styles: { fontSize:9, cellPadding:2.5 },
+      columnStyles: { 0:{ cellWidth:labelColW } },
+    });
+
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['Aksi', 'Log Message', 'Time Start', 'Time Stop', 'Total Duration']],
+      body: reportLogRows(),
+      theme: 'grid',
+      tableWidth: contentWidth,
+      headStyles: { fillColor:[32,37,43], textColor:[255,255,255] },
+      styles: { fontSize:7.5, cellPadding:2, overflow:'linebreak' },
+      columnStyles: {
+        0: { cellWidth: logColW[0] },
+        1: { cellWidth: logColW[1] },
+        2: { cellWidth: logColW[2] },
+        3: { cellWidth: logColW[3] },
+        4: { cellWidth: logColW[4] },
+      },
+    });
+
+    const pages = doc.internal.getNumberOfPages();
+    for(let i = 1; i <= pages; i++){
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.text(`Halaman ${i} dari ${pages}`, pageW - 14, pageH - 8, { align:'right' });
+    }
+    doc.save(`laporan-time-tracker-${new Date().toISOString().slice(0,10)}.pdf`);
+  }
+
+  function updatePrintButton(){
+    els.btnPrint.hidden = !overviewVisible;
+  }
+
+  function resetTracker(){
+    state = 'IDLE';
+    log = [];
+    overFrozenMs = 0;
+    overviewVisible = false;
+    els.printReport.innerHTML = '';
+    render();
+  }
+
   function render(){
     updateButtons();
     updateStatus();
     updateReadout();
+    updateOverview();
+    updatePrintButton();
     renderLog();
   }
 
@@ -486,9 +875,8 @@
     const last = log[log.length-1];
     if(last && last.open){
       updateReadout();
-      // reflect live elapsed as "Calculating...." stays static per spec,
-      // but we refresh the readout clock every second.
     }
+    if(overviewVisible) updateOverview();
   }
   tickHandle = setInterval(tick, 1000);
 
@@ -497,6 +885,8 @@
   els.btnStop.addEventListener('click', () => performAction('STOP'));
   els.btnBreak.addEventListener('click', () => performAction('BREAK'));
   els.btnOver.addEventListener('click', () => performAction('OVER'));
+  els.btnPrint.addEventListener('click', generatePDF);
+  els.btnReset.addEventListener('click', resetTracker);
 
   render();
 </script>
